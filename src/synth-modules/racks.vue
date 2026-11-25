@@ -19,6 +19,8 @@
         graph: Graph,
     }>()
 
+    const emit = defineEmits(['requestLinkInput', 'requestLinkOutput'])
+
     const addSynthNodeModal = useTemplateRef('addSynthNodeModal')
 
     //const racks = ref<{node: SynthBaseNode, type: string}[][]>([[]])
@@ -91,6 +93,16 @@
         target.setAttribute("draggable", isDraggable.toString())
     }
 
+    function requestLinkInput(inputName: string, node: SynthBaseNode) {
+        //bubble up the request-link-input event from synth-module to app
+        emit('requestLinkInput', inputName, node)
+    }
+
+    function requestLinkOutput(outputName: string, node: SynthBaseNode) {
+        //bubble up the request-link-output event from synth-module to app
+        emit('requestLinkOutput', outputName, node)
+    }
+
 </script>
 
 <template>
@@ -115,12 +127,12 @@
                 <label class="header" @mousedown="e=> setDraggable(e, true)" @mouseup="e => setDraggable(e, false)">
                     {{nodeData.node.name}}
                 </label>
-                <CarrierOscillatorComponent v-if="nodeData.type === 'carrier-oscillator'" :node="nodeData.node as CarrierOscillator" :id="nodeName"></CarrierOscillatorComponent>
-                <OperatorOscillatorComponent v-if="nodeData.type === 'operator-oscillator' " :node="nodeData.node as OperatorOscillator" :id="nodeName"></OperatorOscillatorComponent>
-                <DelayComponent v-if="nodeData.type === 'delay' " :node="nodeData.node as Delay" :id="nodeName"></DelayComponent>
-                <FilterComponent v-if="nodeData.type === 'filter' " :node="nodeData.node as Filter" :id="nodeName"></FilterComponent>
-                <AnalyzerComponent v-if="nodeData.type === 'analyzer' " :node="nodeData.node as Analyzer" :id="nodeName"></AnalyzerComponent>
-                <ADSRComponent v-if="nodeData.type === 'adsr' " :node="nodeData.node as ADSR" :id="nodeName"></ADSRComponent>
+                <CarrierOscillatorComponent v-if="nodeData.type === 'carrier-oscillator'" :node="nodeData.node as CarrierOscillator" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></CarrierOscillatorComponent>
+                <OperatorOscillatorComponent v-if="nodeData.type === 'operator-oscillator' " :node="nodeData.node as OperatorOscillator" :id="nodeName" @request-link-input="requestLinkInput" @equest-link-output="requestLinkOutput"></OperatorOscillatorComponent>
+                <DelayComponent v-if="nodeData.type === 'delay' " :node="nodeData.node as Delay" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></DelayComponent>
+                <FilterComponent v-if="nodeData.type === 'filter' " :node="nodeData.node as Filter" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></FilterComponent>
+                <AnalyzerComponent v-if="nodeData.type === 'analyzer' " :node="nodeData.node as Analyzer" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></AnalyzerComponent>
+                <ADSRComponent v-if="nodeData.type === 'adsr' " :node="nodeData.node as ADSR" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></ADSRComponent>
             </div>
         </div>
         <div @dragenter="dragEnter(rackIndex,-1)" @dragover.prevent >

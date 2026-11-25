@@ -71,14 +71,8 @@ select, input, button{
     display: flex;
 }
 
-.synth-node-inputs {
-    min-width: 150px;
-}
-
-.synth-node-outputs {
-    min-width: 150px;
-}
 .synth-node-inputs, .synth-node-outputs {
+    min-width: 200px;
     width: 20%;
 }
 
@@ -91,9 +85,44 @@ select, input, button{
   padding:2px 10px;
 }
 
+
+.synth-node-inputs, .synth-node-outputs {
+  border: 1px solid #f5ab00;
+  border-radius: 10px;
+  padding: 5px;
+  margin: 5px;
+}
+
 .synth-node .synth-node-inputs ul, .synth-node .synth-node-outputs ul {
   list-style-type: none;
   padding-inline-start: 0px;
+}
+
+.synth-node .synth-node-inputs .inputGroup, .synth-node .synth-node-outputs .outputGroup {
+    .outputName, .inputName {
+        color:  #2a2823;
+        background-color: #f5ab00;
+        font-weight: bold;
+        button {
+            height: 20px;
+            font-size: 12px;
+            padding: 1px;
+        }
+    }
+    
+    .connectedNode {
+         button {
+            height: 20px;
+            font-size: 12px;
+            padding: 1px;
+        }
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+        list-style-type: none;
+        padding-inline-start: 0px;
+    }
+   
 }
 
 .synth-node-container, .control-group{
