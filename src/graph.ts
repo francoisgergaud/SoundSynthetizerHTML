@@ -75,41 +75,69 @@ export class Graph {
         }
     }
 
-    getAllInputs(){
-        const result: {[inputName:string]: {node: SynthBaseNode, inputName: string} } = {}
+    getAllInputs(): {synthNodeName: string, inputs: {node: SynthBaseNode, inputName: string, input: SynthBaseNodeInput}[] }[]{
+        const result: {synthNodeName: string, inputs: {node: SynthBaseNode, inputName: string, input: SynthBaseNodeInput}[] }[] = []
         for(const nodeName in this.nodes) {
             const synthNode = this.nodes[nodeName]!.node
+            let synthNodeInput = []
             const nodeInputs = synthNode.getInputs()
             for(const inputName in nodeInputs){
-                let key = `${nodeName}/${inputName}`
-                result[key] = {
-                node: synthNode,
-                inputName: inputName
-                }
+                synthNodeInput.push(
+                    {
+                        node: synthNode,
+                        inputName: inputName,
+                        input: nodeInputs[inputName]!
+                    }
+                )
             }
+            result.push(
+                {
+                    synthNodeName: nodeName,
+                    inputs: synthNodeInput
+                }
+            )
         }
         //automatically add the speaker node
+        let synthNodeInput = []
         for(const inputName in this.speakerNode.getInputs()){
-            result["speaker"] = {
-                node: this.speakerNode,
-                inputName: inputName
-            }
+            synthNodeInput.push(
+                {
+                    node: this.speakerNode,
+                    inputName: inputName,
+                    input: this.speakerNode.getInputs()[inputName]!
+                }
+            )
         }
+        result.push(
+            {
+                synthNodeName: "speaker",
+                inputs: synthNodeInput
+            }
+        )
         return result;
     }
 
-    getAllOutputs(){
-        const result: {[outputName:string]: {node: SynthBaseNode, outputName: string} } = {}
+    getAllOutputs(): {synthNodeName: string, outputs: {node: SynthBaseNode, outputName: string, output: SynthBaseNodeOutput}[] }[] {
+        const result: {synthNodeName: string, outputs: {node: SynthBaseNode, outputName: string, output: SynthBaseNodeOutput}[] }[] = []
         for(const nodeName in this.nodes) {
             const synthNode = this.nodes[nodeName]!.node
+            let synthNodeOutput = []
             const nodeOutputs = synthNode.getOutputs()
             for(const outputName in nodeOutputs){
-                let key = `${nodeName}/${outputName}`
-                result[key] = {
-                node: synthNode,
-                outputName: outputName
-                }
+                synthNodeOutput.push(
+                    {
+                        node: synthNode,
+                        outputName: outputName,
+                        output: nodeOutputs[outputName]!
+                    }
+                )
             }
+            result.push(
+                {
+                    synthNodeName: nodeName,
+                    outputs: synthNodeOutput
+                }
+            )
         }
         return result;
     }

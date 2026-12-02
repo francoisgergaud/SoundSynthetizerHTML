@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { ref, computed, type ComputedRef, useTemplateRef } from "vue"
   import SequencerComponent from "./sequencer/sequencer.vue"
-  import { SynthBaseNode } from "./synth-modules/synthNodes"
+  import { SynthBaseNode, type SynthBaseNodeInput, type SynthBaseNodeOutput } from "./synth-modules/synthNodes"
   import { Graph } from "./graph"
   import { Sequencer, Track } from "./sequencer/sequencer"
   import { exportRackStore, importRackStore } from './synth-modules/rack-store.js'
@@ -17,9 +17,9 @@
   const sequencerNode = graph.value.addNode("sequencer", "sequencer", null)
   const sequencer = ref<Sequencer>(sequencerNode as Sequencer)
   const requestLinkInputModal = useTemplateRef('requestLinkInputModal')
-  const requestLinkInputNode = ref<[inputName: string, node: SynthBaseNode] | null>(null)
+  const requestLinkInputNode = ref<{inputName: string, node: SynthBaseNode, input: SynthBaseNodeInput} | null>(null)
   const requestLinkOutputModal = useTemplateRef('requestLinkOutputModal')
-  const requestLinkOutputNode = ref<[outputName: string, node: SynthBaseNode] | null>(null)
+  const requestLinkOutputNode = ref<{outputName: string, node: SynthBaseNode, output: SynthBaseNodeOutput} | null>(null)
 
   function linkNodes() {
     Graph.linkNodes(source.value!.node, source.value!.outputName, destination.value!.node, destination.value!.inputName)
@@ -74,23 +74,23 @@
     graph.value.nodes["sequencer"]!.node = sequencer.value
   }
 
-  const allInputs: ComputedRef<{[inputName:string]: {node: SynthBaseNode, inputName: string} }> = computed( () =>{
+  const allInputs: ComputedRef<{synthNodeName: string, inputs: {node: SynthBaseNode, inputName: string, input: SynthBaseNodeInput}[] }[]> = computed( () =>{
     return graph.value.getAllInputs()
   })
 
-  const allOutputs: ComputedRef<{[outputName:string]: {node: SynthBaseNode, outputName: string}}> = computed( () => {
+  const allOutputs: ComputedRef<{synthNodeName: string, outputs: {node: SynthBaseNode, outputName: string, output: SynthBaseNodeOutput}[] }[]> = computed( () => {
     return graph.value.getAllOutputs()
   })
 
   function requestLinkInput(inputName: string, node: SynthBaseNode) {
     console.log('request-link-input', inputName, node)
-    requestLinkInputNode.value = [inputName, node]
+    requestLinkInputNode.value = {inputName: inputName, node: node, input: node.getInputs()[inputName]!}
     requestLinkInputModal.value!.showModal()
   }
 
   function requestLinkOutput(outputName: string, node: SynthBaseNode) {
     console.log('request-link-output', outputName, node)
-    requestLinkOutputNode.value = [outputName, node]
+    requestLinkOutputNode.value = {outputName: outputName, node: node, output: node.getOutputs()[outputName]!}
     requestLinkOutputModal.value!.showModal()
   }
 
@@ -120,23 +120,27 @@
   <Racks :graph="graph" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></Racks>
  
   <dialog ref="requestLinkInputModal">
-    <div>Linking Input {{ requestLinkInputNode?.[1]?.name }}:{{ requestLinkInputNode?.[0] }}</div>
+    <div>Linking Input {{ requestLinkInputNode?.node.name }}:{{ requestLinkInputNode?.inputName}}</div>
     <select id="source" v-model="source">
-      <option v-for="(output, outputName) in allOutputs" :value="output">
-        {{ outputName }}
-      </option>
+      <optgroup v-for="synthNode in allOutputs" :label="synthNode.synthNodeName" v-show="synthNode.outputs.length > 0">
+        <option v-for="(output) in synthNode.outputs" :value="output" :disabled="output.output.type !== requestLinkInputNode?.input?.type">
+          {{ output.outputName }}
+        </option>
+      </optgroup>
     </select>
-    <button @click="(event) => Graph.linkNodes(source!.node, source!.outputName, requestLinkInputNode![1], requestLinkInputNode![0])">Connect nodes</button>
+    <button @click="(event) => Graph.linkNodes(source!.node, source!.outputName, requestLinkInputNode!.node, requestLinkInputNode!.inputName)">Connect nodes</button>
   </dialog>
 
   <dialog ref="requestLinkOutputModal">
-    <div>Linking Output {{ requestLinkOutputNode?.[1]?.name }}:{{ requestLinkOutputNode?.[0] }}</div>
+    <div>Linking Output {{ requestLinkOutputNode?.node.name }}:{{ requestLinkOutputNode?.outputName}}</div>
     <select id="destination" v-model="destination">
-      <option v-for="(input, inputName) in allInputs" :value="input">
-        {{ inputName }}
-      </option>
+      <optgroup v-for="synthNode in allInputs" :label="synthNode.synthNodeName" v-show="synthNode.inputs.length > 0">
+        <option v-for="(input) in synthNode.inputs" :value="input" :disabled="input.input.type !== requestLinkOutputNode?.output?.type">
+          {{ input.inputName }}
+        </option>
+      </optgroup>
     </select>
-    <button @click="(event) => Graph.linkNodes(requestLinkOutputNode![1], requestLinkOutputNode![0], destination!.node, destination!.inputName)">Connect nodes</button>
+    <button @click="(event) => Graph.linkNodes(requestLinkOutputNode!.node, requestLinkOutputNode!.outputName, destination!.node, destination!.inputName)">Connect nodes</button>
   </dialog>
 
 </template>
