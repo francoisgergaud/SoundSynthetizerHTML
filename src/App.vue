@@ -120,6 +120,7 @@
   <Racks :graph="graph" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></Racks>
  
   <dialog ref="requestLinkInputModal">
+    <button type="submit" class="close-button" @click="requestLinkInputModal?.close()">&#x2715;</button>
     <div>Linking Input {{ requestLinkInputNode?.node.name }}:{{ requestLinkInputNode?.inputName}}</div>
     <select id="source" v-model="source">
       <optgroup v-for="synthNode in allOutputs" :label="synthNode.synthNodeName" v-show="synthNode.outputs.length > 0">
@@ -132,6 +133,7 @@
   </dialog>
 
   <dialog ref="requestLinkOutputModal">
+    <button type="submit" class="close-button" @click="requestLinkOutputModal?.close()">&#x2715;</button>
     <div>Linking Output {{ requestLinkOutputNode?.node.name }}:{{ requestLinkOutputNode?.outputName}}</div>
     <select id="destination" v-model="destination">
       <optgroup v-for="synthNode in allInputs" :label="synthNode.synthNodeName" v-show="synthNode.inputs.length > 0">

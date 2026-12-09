@@ -5,6 +5,15 @@
         stepValue: number | undefined
     }>()
 
+
+    watch(
+        () => props.stepValue, 
+        (newStepValue, oldStepValue) => {
+            console.log(`sequencer-step.vue: watch: stepValue changed from ${oldStepValue} to ${newStepValue}`)
+            stepValue.value = newStepValue
+        }
+    )
+
     const emit = defineEmits(['changeStepValue'])
 
     const trackStepInputHTMLElement = useTemplateRef('trackStepInput')

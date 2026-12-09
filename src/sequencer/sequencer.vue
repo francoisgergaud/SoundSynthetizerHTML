@@ -1,6 +1,6 @@
 <script setup lang="ts">
     import SequencerStepComponent from './sequencer-step.vue';
-    import { computed, ref, useTemplateRef, watch, type ComputedRef } from 'vue';
+    import { computed, onMounted, ref, useTemplateRef, watch, type ComputedRef } from 'vue';
     import type { Sequencer, Track } from './sequencer';
     import { fillKeysFrequencyTable, keys } from './utils';
     import { Graph } from '@/graph';
@@ -8,6 +8,7 @@
     const props = defineProps<{
         sequencer: Sequencer
     }>()
+
     watch(
         () => props.sequencer, 
         (newSequencer, oldSequencer) => {
@@ -23,8 +24,14 @@
 
     const scrollableSequencerTracksWrapperHTMLElement = useTemplateRef('scrollableSequencerTracksWrapper')
     const sequencerTracksWrapperHTMLElement = useTemplateRef('sequencerTracksWrapper')
+    const playingModal = useTemplateRef('playingModal')
 
+    //while recording, which frequency has been played during the current step. If no key has been pressed, the value is 0.
     let recordingFrequency = 0
+    //while recording, if a key has been released during the current step, we remember it so that the frequency pressed is not reset immediatly on
+    // key realease, but only at the end of the step. If we set the frequency to 0 on key release, we may miss the fact that a key has been pressed 
+    // and released "inside" the time of a step, and the step will be recorded as 0 instead of the frequency pressed. So we wait until the end of the step to reset the frequency to 0.
+    let keyReleasedDuringStep: boolean = false
 
     let isPlaying = ref<boolean>(false)
     let isRecordingEnabled = ref<boolean>(false)
@@ -99,10 +106,6 @@
                 sequencerTrackWrapperWidth
             );
         }
-        //if recording is enable, it start when playing
-        if(isRecordingEnabled.value === true) {
-            startRecording()
-        }
     }
 
     function stop(){
@@ -120,30 +123,26 @@
     }
 
     function enableRecording(){
-        if(selectedTrackIndex.value != null) {
-            isRecordingEnabled.value = true
-            isKeyboardPlaying.value = true
-            if(isPlaying.value === true){
-                startRecording()
-            }
-        }
+        isRecordingEnabled.value = true
+        startRecording()
     }
 
     function disableRecording(){
         isRecordingEnabled.value = false
-        if(isPlaying.value === true){
-            stopRecording()
-        }
+        stopRecording()
     }
 
     function startRecording() {
+        props.sequencer.start(true)
         recordingTimerId = setInterval(
             () => {
                 const selectedTrackIndexValue = selectedTrackIndex.value!
                 console.debug(`recording: setting track ${selectedTrackIndexValue} step ${props.sequencer.getCurrentStep()} value ${recordingFrequency}`)
                 if(selectedTrackIndexValue != null){
                     setTrackStepValue(selectedTrackIndexValue, props.sequencer.getCurrentStep(), recordingFrequency)
-                    recordingFrequency = 0
+                    if(keyReleasedDuringStep){
+                        recordingFrequency = 0  
+                    }
                 }
             },
             props.sequencer.getStepDurationTimeSeconds() * 1000
@@ -151,6 +150,7 @@
     }
 
     function stopRecording() {
+        props.sequencer.stop()
         clearInterval(recordingTimerId!)
         recordingTimerId = null
     }
@@ -171,13 +171,14 @@
         //set value in sequencer
         props.sequencer.getTracks()[trackIndex]!.setStepValue(stepNumber, stepValue)
         // set the reactive property
-        tracks.value[trackIndex]!.steps[stepNumber] = stepValue
+        tracks.value[trackIndex]!.steps.splice(stepNumber, 1, stepValue)
+        //FIXME: trigger the refresh of the reactive property by creating a new array with the same values
+        //tracks.value = [...tracks.value]
     }
 
     const frequencyByKey = fillKeysFrequencyTable()
 
     function manageKeyDown(event : KeyboardEvent) {
-        if(!isKeyboardPlaying.value) { return }
         if (event.repeat) { return }
         let currentKeyPosition = null
         const currentOctave = 4
@@ -201,26 +202,40 @@
             let frequency = frequencyByKey[currentKey + currentOctave.toString()]!
             if(selectedTrackIndex.value != null) {
                 const selectedTrackIndexValue = selectedTrackIndex.value
-                //tracks.value[selectedTrackIndexValue]!.graph.trigger(true, frequency)
+                props.sequencer.getTracks()[selectedTrackIndexValue]!.trackOutNode.playValueAtTime(frequency)
                 if(isRecordingEnabled.value) {
                     recordingFrequency = frequency;
+                    keyReleasedDuringStep = false;
                 }
             }
             
         }
     }
 
-    // window.addEventListener('keydown', manageKeyDown );
+    function manageKeyUp(event : KeyboardEvent) {
+        if(selectedTrackIndex.value != null) {
+            props.sequencer.getTracks()[selectedTrackIndex.value!]!.trackOutNode.playValueAtTime(0, props.sequencer.audioContext.currentTime)
+            if(isRecordingEnabled.value) {
+                keyReleasedDuringStep = true;
+            }
+        }
+    }
 
-    // window.addEventListener('keyup', (e) => {
-    //     if(!isKeyboardPlaying.value) { return }
-    //     if(selectedTrackIndex.value != null && tracks.value.length > selectedTrackIndex.value) {
-    //         tracks.value[selectedTrackIndex.value]!.graph.trigger(false, null)
-    //     }
-    //     if(isRecordingEnabled.value) {
-    //         recordingFrequency = 0;
-    //     }
-    // });
+    function enableKeyboardPlaying() {
+        window.addEventListener('keydown', manageKeyDown );
+        playingModal.value?.showModal()
+        window.addEventListener('keyup', manageKeyUp);
+    }
+
+    onMounted(
+        ()=>{
+            playingModal.value?.addEventListener("close", (event) => {
+                isKeyboardPlaying.value = false
+                window.removeEventListener('keydown', manageKeyDown);
+                window.removeEventListener('keyup', manageKeyUp);
+            });
+        }
+    )
 
 </script>
 
@@ -253,12 +268,37 @@
     </div>
     <div class="sequencerControlsWrapper">
         <div class="sequencerControls">
-            <button v-show="! isRecordingEnabled" @click="(event) => enableRecording()">&#x25EF</button>
-            <button v-show="isRecordingEnabled" @click="(event) => disableRecording()">&#x2B24;</button>
             <button v-show="! isPlaying" @click="(event) => start()">&#x25B6</button>
             <button v-show="isPlaying" @click="(event) => stop()">&#x25A0;</button>
-            <button id="keyboardPlayModeDisabled" @click="(event) => isKeyboardPlaying = true" v-show="!isKeyboardPlaying">Keyboard disabled</button>
-            <button id="keyboardPlayModeEnabled" @click="(event) => isKeyboardPlaying = false" v-show="isKeyboardPlaying">Keyboard enabled</button>
+            <button id="keyboardPlayModeDisabled" @click="enableKeyboardPlaying()" :disabled="selectedTrackIndex == null">Keyboard</button>
         </div>
     </div>
+
+    <dialog ref="playingModal">
+        <button type="submit" class="close-button" @click="playingModal?.close()">&#x2715;</button>
+        <div>Keyboard</div>
+        <div>
+            <button v-show="! isRecordingEnabled" @click="(event) => enableRecording()">&#x25EF</button>
+            <button v-show="isRecordingEnabled" @click="(event) => disableRecording()">&#x2B24;</button>
+        </div>
+        <div>
+            <div>Press keys to play notes</div>
+            <div>Keyboard mapping:</div>
+            <ul>
+                <li>a</li>
+                <li>w</li>
+                <li>s</li>
+                <li>e</li>
+                <li>d</li>
+                <li>f</li>
+                <li>t</li>
+                <li>g</li>
+                <li>y</li>
+                <li>h</li>
+                <li>u</li>
+                <li>j</li>
+            </ul>
+        </div>
+    </dialog>
+
 </template>

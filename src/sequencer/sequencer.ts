@@ -76,23 +76,25 @@ export class Sequencer extends SynthBaseNode{
     }
 
 
-    scheduleNextStep() {
+    scheduleNextStep(recordingMode: boolean = false) {
         console.debug(`${this.name}: play step ${this._currentStep} at ${this._nextNoteTimeSeconds}`)
         this._currentStep = (this._currentStep + 1) % this._numberOfStep
-        this._nextNoteTimeSeconds! += this._stepDurationTimeSeconds
-        for(const track of this._tracks){
-            track.playStepAtTime(this._currentStep, this._nextNoteTimeSeconds!)
+        if(!recordingMode) {
+            this._nextNoteTimeSeconds! += this._stepDurationTimeSeconds
+            for(const track of this._tracks){
+                track.playStepAtTime(this._currentStep, this._nextNoteTimeSeconds!)
+            }
         }
     }
 
-    start() {
+    start(recordingMode: boolean = false) {
         this._currentStep = -1
         // to improve: the sequencer start after an empty step duration. IT should start immediatly, schedule the next step immediatly, 
         // and then schedule the next step while the step before is played
         this._nextNoteTimeSeconds = this.audioContext.currentTime
         const stepDurationTimeMs = this._stepDurationTimeSeconds *1000
-        this._intervalId = setInterval(this.scheduleNextStep.bind(this), stepDurationTimeMs)
-        this.scheduleNextStep()
+        this._intervalId = setInterval(this.scheduleNextStep.bind(this), stepDurationTimeMs, recordingMode)
+        this.scheduleNextStep(recordingMode)
     }
 
     stop() {
@@ -164,7 +166,6 @@ export class Track {
         //trigger only if value changes
         if(previousValue !== nextStepValue) {
             this.trackOutNode.playValueAtTime(nextStepValue, time)
-            this.trackOutNode.triggerOutput.trigger(time)
         }
     }
 
@@ -203,8 +204,12 @@ export class TrackOutNode extends SynthBaseNode {
         this.triggerOutput = new GateOutput("trigger");
     }
 
-    playValueAtTime(value: number, time: number) {
+    playValueAtTime(value: number, time: number | null = null) {
+        if(time === null) {
+            time = this.audioContext.currentTime
+        }
         this.outputAudioNode.offset.setValueAtTime(value, time);
+        this.triggerOutput.trigger(time)
     }
 
     stop() {
