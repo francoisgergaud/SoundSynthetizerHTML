@@ -1,25 +1,13 @@
 <script setup lang="ts">
     import SequencerStepComponent from './sequencer-step.vue';
-    import { computed, onMounted, ref, useTemplateRef, watch, type ComputedRef } from 'vue';
+    import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
     import type { Sequencer, Track } from './sequencer';
     import { fillKeysFrequencyTable, keys } from './utils';
-    import { Graph } from '@/graph';
 
     const props = defineProps<{
         sequencer: Sequencer
     }>()
 
-    watch(
-        () => props.sequencer, 
-        (newSequencer, oldSequencer) => {
-            tracks.value = new Array()
-            if(newSequencer.getTracks()){
-                for(const sequencerTrack of newSequencer.getTracks()){
-                    tracks.value.push(createStateFromTrack(sequencerTrack))
-                }
-            }
-        }
-    )
     const emit = defineEmits(['selectTrack', 'createTrack'])
 
     const scrollableSequencerTracksWrapperHTMLElement = useTemplateRef('scrollableSequencerTracksWrapper')
@@ -39,28 +27,23 @@
     const isKeyboardPlaying = ref<boolean>(false)
     let newTrackName = ref<string>("")
     const selectedTrackIndex = ref<number | null>(null)
-    const tracks = ref<{name:string, steps : (number|undefined)[]}[]>(new Array())
 
-    //intiialize state tracks from sequencer in properties
-    tracks.value = new Array()
-    if(props.sequencer.getTracks()){
+
+    const tracks = computed<{name:string, steps : (number|undefined)[]}[]>(() => {
+        const result = new Array<{name:string, steps : (number|undefined)[]}>();
         for(const sequencerTrack of props.sequencer.getTracks()){
-            tracks.value.push(createStateFromTrack(sequencerTrack))
+            //transorm map of steps into a list
+            const steps = new Array(props.sequencer.getNumberOfStep()).fill(undefined)
+            for (const stepIndex in sequencerTrack.steps) {
+                steps[stepIndex] = sequencerTrack.steps[stepIndex]
+            }
+            result.push({
+                name: sequencerTrack.name,
+                steps: steps
+            })
         }
-    }
-
-
-    function createStateFromTrack(sequencerTrack: Track): {name:string, steps : (number|undefined)[]} {
-        //transorm map of steps into a list
-        const steps = new Array(props.sequencer.getNumberOfStep()).fill(undefined)
-        for (const stepIndex in sequencerTrack.steps) {
-            steps[stepIndex] = sequencerTrack.steps[stepIndex]
-        }
-        return {
-            name: sequencerTrack.name,
-            steps: steps
-        }
-    }
+        return result
+    })
 
     let scrollerTimerId: number|null = null
     let recordingTimerId: number|null = null
@@ -157,7 +140,7 @@
 
     function addTrack(){
         const newTrack = props.sequencer.addTrack(newTrackName.value, null)
-        tracks.value.push(createStateFromTrack(newTrack))
+        //tracks.value.push(createStateFromTrack(newTrack))
         emit('createTrack', newTrack)
     }
 
@@ -171,33 +154,32 @@
         //set value in sequencer
         props.sequencer.getTracks()[trackIndex]!.setStepValue(stepNumber, stepValue)
         // set the reactive property
-        tracks.value[trackIndex]!.steps.splice(stepNumber, 1, stepValue)
+        //tracks.value[trackIndex]!.steps.splice(stepNumber, 1, stepValue)
         //FIXME: trigger the refresh of the reactive property by creating a new array with the same values
         //tracks.value = [...tracks.value]
     }
 
     const frequencyByKey = fillKeysFrequencyTable()
+    const keyMapping: { [key: string]: string } = {
+        'a': 'C',
+        'w': 'C#',
+        's': 'D',
+        'e': 'D#',
+        'd': 'E',
+        'f': 'F',
+        't': 'F#',
+        'g': 'G',
+        'y': 'G#',
+        'h': 'A',
+        'u': 'A#',
+        'j': 'B'
+    }
 
     function manageKeyDown(event : KeyboardEvent) {
         if (event.repeat) { return }
-        let currentKeyPosition = null
         const currentOctave = 4
-        switch(event.key) {
-            case 'a': currentKeyPosition = 0; break;
-            case 'w': currentKeyPosition = 1; break;
-            case 's': currentKeyPosition = 2; break;
-            case 'e': currentKeyPosition = 3; break;
-            case 'd': currentKeyPosition = 4; break;
-            case 'f': currentKeyPosition = 5; break;
-            case 't': currentKeyPosition = 6; break;
-            case 'g': currentKeyPosition = 7; break;
-            case 'y': currentKeyPosition = 8; break;
-            case 'h': currentKeyPosition = 9; break;
-            case 'u': currentKeyPosition = 10; break;
-            case 'j': currentKeyPosition = 11; break;
-        }
-        if(currentKeyPosition != null) {
-            const currentKey: string = keys[currentKeyPosition]!
+        const currentKey: string | undefined = keyMapping[event.key]
+        if(currentKey != null) {
             console.debug(`keyboard: playing ${currentKey}`)
             let frequency = frequencyByKey[currentKey + currentOctave.toString()]!
             if(selectedTrackIndex.value != null) {
@@ -275,29 +257,29 @@
     </div>
 
     <dialog ref="playingModal">
-        <button type="submit" class="close-button" @click="playingModal?.close()">&#x2715;</button>
-        <div>Keyboard</div>
-        <div>
-            <button v-show="! isRecordingEnabled" @click="(event) => enableRecording()">&#x25EF</button>
-            <button v-show="isRecordingEnabled" @click="(event) => disableRecording()">&#x2B24;</button>
+        <div class="dialogHeader">
+            Keyboard
+            <button type="submit" class="close-button" @click="playingModal?.close()">&#x2715;</button>
         </div>
-        <div>
-            <div>Press keys to play notes</div>
-            <div>Keyboard mapping:</div>
-            <ul>
-                <li>a</li>
-                <li>w</li>
-                <li>s</li>
-                <li>e</li>
-                <li>d</li>
-                <li>f</li>
-                <li>t</li>
-                <li>g</li>
-                <li>y</li>
-                <li>h</li>
-                <li>u</li>
-                <li>j</li>
-            </ul>
+        <div class="dialogContent">
+            <div>
+                <button v-show="! isRecordingEnabled" @click="(event) => enableRecording()">&#x25EF</button>
+                <button v-show="isRecordingEnabled" @click="(event) => disableRecording()">&#x2B24;</button>
+            </div>
+            <div>
+                <div>Press keys to play notes</div>
+                <div>Keyboard mapping:</div>
+                <table class="keyMappingTable">
+                    <tr v-for="(tone, key) in keyMapping" :class="{'blackKey': tone.includes('#'), 'whiteKey': !tone.includes('#')}">
+                        <td >
+                            {{tone}}
+                        </td>
+                        <td>
+                            {{key}}
+                        </td>
+                    </tr>
+                </table>
+            </div>
         </div>
     </dialog>
 

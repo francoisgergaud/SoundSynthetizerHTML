@@ -200,6 +200,7 @@ input[type="file"] {
     border-style: solid;
     border-width: 0.1rem;
     border-radius: 1rem;
+    padding: 0.5rem;
 }      
 
 #newTrackName {
@@ -324,6 +325,23 @@ dialog:open::backdrop {
   backdrop-filter: blur(2px);
 }
 
+dialog .dialogHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem;
+  border-bottom: 1px solid #f5ab00;
+  font-size: 1.2rem;
+}
+
+dialog .dialogContent {
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem;
+  border-bottom: 1px solid #f5ab00;
+  font-size: 1.2rem;
+}
+
 dialog button.close-button {
   position: absolute;
   top: 5px;
@@ -334,10 +352,23 @@ dialog button.close-button {
   cursor: pointer;
 }
 
-button :disabled {
+button:disabled {
     color: #999;
     background-color: #333;
     border: 2px solid #999;
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+.keyMappingTable {
+    border-collapse: collapse;
+    width: 100%;
+    .blackKey {
+        background-color: #000;
+        color: #fff;
+    };
+    .whiteKey {
+        background-color: #fff;
+        color: #000;
+    };
 }

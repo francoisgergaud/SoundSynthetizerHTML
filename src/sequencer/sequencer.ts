@@ -80,11 +80,11 @@ export class Sequencer extends SynthBaseNode{
         console.debug(`${this.name}: play step ${this._currentStep} at ${this._nextNoteTimeSeconds}`)
         this._currentStep = (this._currentStep + 1) % this._numberOfStep
         if(!recordingMode) {
-            this._nextNoteTimeSeconds! += this._stepDurationTimeSeconds
-            for(const track of this._tracks){
-                track.playStepAtTime(this._currentStep, this._nextNoteTimeSeconds!)
-            }
+        this._nextNoteTimeSeconds! += this._stepDurationTimeSeconds
+        for(const track of this._tracks){
+            track.playStepAtTime(this._currentStep, this._nextNoteTimeSeconds!)
         }
+    }
     }
 
     start(recordingMode: boolean = false) {
@@ -98,14 +98,14 @@ export class Sequencer extends SynthBaseNode{
     }
 
     stop() {
-        for(const track of this._tracks){
-            track.stop()
-        }
         if (this._intervalId) {
             clearInterval(this._intervalId);
             this._intervalId = null;
             this._currentStep = 0;
             console.log("Sequencer stopped.");
+        }
+        for(const track of this._tracks){
+            track.stop()
         }
     }
 
@@ -170,7 +170,9 @@ export class Track {
     }
 
     stop() {
-        this.trackOutNode.stop()
+        setTimeout(() => {
+            this.trackOutNode.stop()
+            }, 500)
     }
 
 

@@ -14,6 +14,7 @@
     import type { ADSR } from './adsr-node.ts';
     import { rackStore, addSynthModuleOnRack as storeAddSynthModuleOnRack, addRack as storeAddRack, moveSynthModuleOnRack as storeMoveSynthModuleOnRack } from './rack-store.js'
     import type { Graph } from '@/graph.ts'
+import type { SynthBaseNode } from './synthNodes.ts'
 
     const props = defineProps<{
         graph: Graph,

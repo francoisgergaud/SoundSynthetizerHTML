@@ -5,22 +5,13 @@
         stepValue: number | undefined
     }>()
 
-
-    watch(
-        () => props.stepValue, 
-        (newStepValue, oldStepValue) => {
-            console.log(`sequencer-step.vue: watch: stepValue changed from ${oldStepValue} to ${newStepValue}`)
-            stepValue.value = newStepValue
-        }
-    )
-
     const emit = defineEmits(['changeStepValue'])
 
     const trackStepInputHTMLElement = useTemplateRef('trackStepInput')
     const trackStepInputDivHTMLElement = useTemplateRef('trackStepInputDiv')
 
     let editMode = ref<boolean>(false)
-    let stepValue = ref<number|undefined>(props.stepValue)
+    const stepValue: ComputedRef<number|undefined> = computed(() => props.stepValue)
 
     function showEditMode() {
         editMode.value = true        
