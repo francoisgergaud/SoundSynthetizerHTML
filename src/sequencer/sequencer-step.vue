@@ -5,13 +5,17 @@
         stepValue: number | undefined
     }>()
 
+    const stepValue = ref<number|undefined>(props.stepValue)
     const emit = defineEmits(['changeStepValue'])
 
     const trackStepInputHTMLElement = useTemplateRef('trackStepInput')
     const trackStepInputDivHTMLElement = useTemplateRef('trackStepInputDiv')
 
     let editMode = ref<boolean>(false)
-    const stepValue: ComputedRef<number|undefined> = computed(() => props.stepValue)
+    watch(() => props.stepValue, (newValue) => {
+        stepValue.value = newValue
+    })
+    //const stepValue: ComputedRef<number|undefined> = computed(() => props.stepValue)
 
     function showEditMode() {
         editMode.value = true        
