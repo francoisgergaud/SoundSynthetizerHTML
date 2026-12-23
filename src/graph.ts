@@ -1,12 +1,6 @@
-import { Analyzer } from "./synth-modules/analyzer-node"
-import { CarrierOscillator, type CarrierOscillatorConfig } from "./synth-modules/carrier-oscillator-node"
-import { ADSR, type ADSRConfig } from "./synth-modules/adsr-node"
 import { AudioNodeInput, type NodeBaseConfig, type NodeConfig, SynthBaseNode, type SynthBaseNodeInput, type SynthBaseNodeOutput } from "./synth-modules/synthNodes"
-import { OperatorOscillator, type OperatorOscillatorConfig } from "./synth-modules/operator-oscillator-node"
-import { Filter, type FilterConfig } from "./synth-modules/filter-node"
-import { Delay, type DelayConfig } from "./synth-modules/delay-node"
 import { Sequencer, type SequencerConfig } from "./sequencer/sequencer"
-import { PulseWidthModulator, type PulseWidthModulatorConfig } from "./synth-modules/pulse-width-modulator-node"
+import { REGISTRY } from "./synth-modules-registry"
 
 export type GraphConfig = {[nodeName:string]: {nodeType: string} & NodeConfig}
 
@@ -42,42 +36,19 @@ export class Graph {
     }
 
     addNode(nodeName: string, nodeType: string, nodeConfiguration: NodeBaseConfig | null): SynthBaseNode {
-        switch(nodeType) {
-            case "carrier-oscillator":
-                const vco = new CarrierOscillator(nodeName, this.audioContext, nodeConfiguration as CarrierOscillatorConfig | null)
-                this.nodes[nodeName] = {"node": vco, "type" : nodeType}
-                return vco
-            case "operator-oscillator":
-                const modulator = new OperatorOscillator(nodeName, this.audioContext, nodeConfiguration as OperatorOscillatorConfig | null)
-                this.nodes[nodeName] = {"node": modulator, "type" : nodeType}
-                return modulator
-            case "delay":
-                const delay = new Delay(nodeName, this.audioContext, nodeConfiguration as DelayConfig | null)
-                this.nodes[nodeName] = {"node": delay, "type" : nodeType}
-                return delay
-            case "filter":
-                const filter = new Filter(nodeName, this.audioContext, nodeConfiguration as FilterConfig | null)
-                this.nodes[nodeName] = {"node": filter, "type" : nodeType}
-                return filter
-            case "analyzer":
-                const analyzer = new Analyzer(nodeName, this.audioContext, nodeConfiguration as NodeBaseConfig | null)
-                this.nodes[nodeName] = {"node": analyzer, "type" : nodeType}
-                return analyzer
-            case "adsr":
-                const adsr = new ADSR(nodeName, this.audioContext, nodeConfiguration as ADSRConfig | null)
-                this.nodes[nodeName] = {"node": adsr, "type" : "adsr"}
-                return adsr
-            case "sequencer":
-                const sequencer = new Sequencer(nodeName, this.audioContext, nodeConfiguration as SequencerConfig | null)
-                this.nodes[nodeName] = {"node": sequencer, "type" : "sequencer"}
-                return sequencer
-            case "pulse-width-modulator":
-                const pwm = new PulseWidthModulator(nodeName, this.audioContext, nodeConfiguration as PulseWidthModulatorConfig | null)
-                this.nodes[nodeName] = {"node": pwm, "type" : "pulse-width-modulator"}
-                return pwm
-            default:
-                throw new Error(`addNode: unknown node-type ${nodeType}`)
+        if(nodeType === "sequencer") {
+            const sequencer = new Sequencer(nodeName, this.audioContext, nodeConfiguration as SequencerConfig | null)
+            this.nodes[nodeName] = {"node": sequencer, "type" : "sequencer"}
+            return sequencer
+        } else if(nodeType in REGISTRY) {
+            const nodeFactory = REGISTRY[nodeType]!.factory
+            const synthNode = nodeFactory(nodeName, this.audioContext, nodeConfiguration)
+            this.nodes[nodeName] = {"node": synthNode, "type" : nodeType}
+            return synthNode
+        } else {
+            throw new Error(`addNode: unknown node-type ${nodeType}`)
         }
+        
     }
 
     getAllInputs(): {synthNodeName: string, inputs: {node: SynthBaseNode, inputName: string, input: SynthBaseNodeInput}[] }[]{

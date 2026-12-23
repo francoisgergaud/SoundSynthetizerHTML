@@ -1,22 +1,9 @@
 <script setup lang="ts">
     import { ref, useTemplateRef } from 'vue'
-    import CarrierOscillatorComponent from "./carrier-oscillator.vue"
-    import OperatorOscillatorComponent from "./operator-oscillator.vue"
-    import DelayComponent from "./delay.vue"
-    import FilterComponent from "./filter.vue"
-    import AnalyzerComponent from "./analyzer.vue"
-    import ADSRComponent from "./adsr.vue"
-    import PulseWidthModulatorComponent from "./pulse-width-modulator.vue"
-    import type { OperatorOscillator } from './operator-oscillator-node.ts';
-    import type { CarrierOscillator } from './carrier-oscillator-node.ts';
-    import type { Delay } from './delay-node.ts';
-    import type { Filter } from './filter-node.ts';
-    import type { Analyzer } from './analyzer-node.ts';
-    import type { ADSR } from './adsr-node.ts';
     import { rackStore, addSynthModuleOnRack as storeAddSynthModuleOnRack, addRack as storeAddRack, moveSynthModuleOnRack as storeMoveSynthModuleOnRack } from './rack-store.js'
     import type { Graph } from '@/graph.ts'
-import type { SynthBaseNode } from './synthNodes.ts'
-import type { PulseWidthModulator } from './pulse-width-modulator-node.ts'
+    import type { SynthBaseNode } from './synthNodes.ts'
+    import { REGISTRY } from '@/synth-modules-registry.ts'
 
     const props = defineProps<{
         graph: Graph,
@@ -130,13 +117,7 @@ import type { PulseWidthModulator } from './pulse-width-modulator-node.ts'
                 <label class="header" @mousedown="e=> setDraggable(e, true)" @mouseup="e => setDraggable(e, false)">
                     {{nodeData.node.name}}
                 </label>
-                <CarrierOscillatorComponent v-if="nodeData.type === 'carrier-oscillator'" :node="nodeData.node as CarrierOscillator" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></CarrierOscillatorComponent>
-                <OperatorOscillatorComponent v-if="nodeData.type === 'operator-oscillator' " :node="nodeData.node as OperatorOscillator" :id="nodeName" @request-link-input="requestLinkInput" @equest-link-output="requestLinkOutput"></OperatorOscillatorComponent>
-                <DelayComponent v-if="nodeData.type === 'delay' " :node="nodeData.node as Delay" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></DelayComponent>
-                <FilterComponent v-if="nodeData.type === 'filter' " :node="nodeData.node as Filter" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></FilterComponent>
-                <AnalyzerComponent v-if="nodeData.type === 'analyzer' " :node="nodeData.node as Analyzer" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></AnalyzerComponent>
-                <ADSRComponent v-if="nodeData.type === 'adsr' " :node="nodeData.node as ADSR" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></ADSRComponent>
-                <PulseWidthModulatorComponent v-if="nodeData.type === 'pulse-width-modulator' " :node="nodeData.node as PulseWidthModulator" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></PulseWidthModulatorComponent>        
+                <component :is="REGISTRY[nodeData.type]!.component" :node="nodeData.node" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></component>
             </div>
         </div>
         <div @dragenter="dragEnter(rackIndex,-1)" @dragover.prevent >
@@ -167,13 +148,9 @@ import type { PulseWidthModulator } from './pulse-width-modulator-node.ts'
 
         <div class="control-group">
             <select id="nodeType" v-model="nodeType">
-                <option value="carrier-oscillator">Carrier Oscillator</option>
-                <option value="operator-oscillator">Operator Oscillator</option>
-                <option value="delay">Delay</option>
-                <option value="filter">Filter</option>
-                <option value="analyzer">Analyzer</option>
-                <option value="adsr">Envelop</option>
-                <option value="pulse-width-modulator">Pulse Width Modulator</option>
+                <option v-for="nodeType in Object.keys(REGISTRY)" :key="nodeType" :value="nodeType">
+                    {{ REGISTRY[nodeType]!.label }}
+                </option>
             </select>
             
             &nbsp;
