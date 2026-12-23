@@ -12,10 +12,11 @@
     const trackStepInputDivHTMLElement = useTemplateRef('trackStepInputDiv')
 
     let editMode = ref<boolean>(false)
+
+    // the step-value can be refreshed from the parent component (keyboard input), so we need to watch for changes and update the local stepValue accordingly
     watch(() => props.stepValue, (newValue) => {
         stepValue.value = newValue
     })
-    //const stepValue: ComputedRef<number|undefined> = computed(() => props.stepValue)
 
     function showEditMode() {
         editMode.value = true        

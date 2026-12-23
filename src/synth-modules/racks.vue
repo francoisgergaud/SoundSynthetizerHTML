@@ -6,6 +6,7 @@
     import FilterComponent from "./filter.vue"
     import AnalyzerComponent from "./analyzer.vue"
     import ADSRComponent from "./adsr.vue"
+    import PulseWidthModulatorComponent from "./pulse-width-modulator.vue"
     import type { OperatorOscillator } from './operator-oscillator-node.ts';
     import type { CarrierOscillator } from './carrier-oscillator-node.ts';
     import type { Delay } from './delay-node.ts';
@@ -15,6 +16,7 @@
     import { rackStore, addSynthModuleOnRack as storeAddSynthModuleOnRack, addRack as storeAddRack, moveSynthModuleOnRack as storeMoveSynthModuleOnRack } from './rack-store.js'
     import type { Graph } from '@/graph.ts'
 import type { SynthBaseNode } from './synthNodes.ts'
+import type { PulseWidthModulator } from './pulse-width-modulator-node.ts'
 
     const props = defineProps<{
         graph: Graph,
@@ -134,6 +136,7 @@ import type { SynthBaseNode } from './synthNodes.ts'
                 <FilterComponent v-if="nodeData.type === 'filter' " :node="nodeData.node as Filter" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></FilterComponent>
                 <AnalyzerComponent v-if="nodeData.type === 'analyzer' " :node="nodeData.node as Analyzer" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></AnalyzerComponent>
                 <ADSRComponent v-if="nodeData.type === 'adsr' " :node="nodeData.node as ADSR" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></ADSRComponent>
+                <PulseWidthModulatorComponent v-if="nodeData.type === 'pulse-width-modulator' " :node="nodeData.node as PulseWidthModulator" :id="nodeName" @request-link-input="requestLinkInput" @request-link-output="requestLinkOutput"></PulseWidthModulatorComponent>        
             </div>
         </div>
         <div @dragenter="dragEnter(rackIndex,-1)" @dragover.prevent >
@@ -170,6 +173,7 @@ import type { SynthBaseNode } from './synthNodes.ts'
                 <option value="filter">Filter</option>
                 <option value="analyzer">Analyzer</option>
                 <option value="adsr">Envelop</option>
+                <option value="pulse-width-modulator">Pulse Width Modulator</option>
             </select>
             
             &nbsp;

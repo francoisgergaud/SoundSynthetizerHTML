@@ -6,6 +6,7 @@ import { OperatorOscillator, type OperatorOscillatorConfig } from "./synth-modul
 import { Filter, type FilterConfig } from "./synth-modules/filter-node"
 import { Delay, type DelayConfig } from "./synth-modules/delay-node"
 import { Sequencer, type SequencerConfig } from "./sequencer/sequencer"
+import { PulseWidthModulator, type PulseWidthModulatorConfig } from "./synth-modules/pulse-width-modulator-node"
 
 export type GraphConfig = {[nodeName:string]: {nodeType: string} & NodeConfig}
 
@@ -70,6 +71,10 @@ export class Graph {
                 const sequencer = new Sequencer(nodeName, this.audioContext, nodeConfiguration as SequencerConfig | null)
                 this.nodes[nodeName] = {"node": sequencer, "type" : "sequencer"}
                 return sequencer
+            case "pulse-width-modulator":
+                const pwm = new PulseWidthModulator(nodeName, this.audioContext, nodeConfiguration as PulseWidthModulatorConfig | null)
+                this.nodes[nodeName] = {"node": pwm, "type" : "pulse-width-modulator"}
+                return pwm
             default:
                 throw new Error(`addNode: unknown node-type ${nodeType}`)
         }
