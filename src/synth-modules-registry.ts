@@ -5,6 +5,7 @@ import FilterComponent from "./synth-modules/filter.vue"
 import AnalyzerComponent from "./synth-modules/analyzer.vue"
 import ADSRComponent from "./synth-modules/adsr.vue"
 import PulseWidthModulatorComponent from "./synth-modules/pulse-width-modulator.vue"
+import ConvolverComponent from "./synth-modules/convolver.vue"
 import type { Component } from "vue"
 import { SynthBaseNode, type NodeBaseConfig } from "./synth-modules/synthNodes.ts"
 import { OperatorOscillator, type OperatorOscillatorConfig } from './synth-modules/operator-oscillator-node.ts';
@@ -14,6 +15,7 @@ import { Filter, type FilterConfig } from './synth-modules/filter-node.ts';
 import { Analyzer } from './synth-modules/analyzer-node.ts';
 import { ADSR, type ADSRConfig } from './synth-modules/adsr-node.ts';
 import { PulseWidthModulator, type PulseWidthModulatorConfig } from './synth-modules/pulse-width-modulator-node.ts'
+import { Convolver, type ConvolverConfig } from "./synth-modules/convolver-node.ts"
 
 
 export const REGISTRY: { [key: string]: { component: Component, factory: (name: string, audioContext: AudioContext, config: NodeBaseConfig | null) => SynthBaseNode, label: string } } = {
@@ -51,5 +53,10 @@ export const REGISTRY: { [key: string]: { component: Component, factory: (name: 
         "component": PulseWidthModulatorComponent,
         "factory": (name: string, audioContext: AudioContext, nodeConfiguration: NodeBaseConfig | null) => new PulseWidthModulator(name, audioContext, nodeConfiguration as PulseWidthModulatorConfig | null),
         "label": "Pulse Width Modulator"
+    },
+    "convolver": {
+        "component": ConvolverComponent,
+        "factory": (name: string, audioContext: AudioContext, nodeConfiguration: NodeBaseConfig | null) => new Convolver(name, audioContext, nodeConfiguration as ConvolverConfig | null),
+        "label": "Convolver"
     }
 }
